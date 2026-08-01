@@ -12,11 +12,14 @@ with deep third-party integrations (charts, maps, rich-text editors, data tables
 
 | Item | Value |
 |---|---|
-| Angular | **14.2.x** (`@angular/core ^14.2.12`) — pinned as the BofA-equivalent baseline |
-| Design system | **Nebular 10.0.0** (`@nebular/theme`, `@nebular/auth`, `@nebular/security`, `@nebular/eva-icons`) |
-| TypeScript | 4.6.4 |
-| Node used to build | 16.20.2 (Angular 14 supports Node 14/16) |
-| Baseline `ng build --configuration production` | **passes** (bundles generated, 2 benign CommonJS optimization-bailout warnings for `eva-icons` and `leaflet`) |
+| Angular | **15.2.10** (`@angular/core 15.2.10`) — completed Step A |
+| Design system | **Nebular 11.0.1** (`@nebular/theme`, `@nebular/auth`, `@nebular/security`, `@nebular/eva-icons`) |
+| TypeScript | ~4.9.5 |
+| Node used to build | 16.20.2 (Angular 15 supports Node 14/16/18) |
+| Production build | **passes** (bundles generated, two benign CommonJS optimization-bailout warnings for `eva-icons` and `leaflet`) |
+
+> The Angular 14 baseline (commit `43d1ebe`) and the self-serve verification harness
+> (commit `a219046`) still exist in git history; work is proceeding one major at a time.
 
 ### Nebular ↔ Angular compatibility (drives each step)
 
@@ -145,19 +148,29 @@ reviewable diff.
 
 ---
 
-### Step A — Angular 14 → 15  (Nebular 10 → 11, Node 16)
+### Step A — Angular 14 → 15  (Nebular 10 → 11, Node 16) ✅ COMPLETE
 
-**Automated migrations `ng update` performs:** removal of the deprecated
-`RouterModule.forRoot` init options, `Injectable` provider cleanups, TypeScript 4.8→4.9,
-`ng deploy`/`ngcc` config tidy. Standalone APIs become stable (opt-in only).
+**Packages pinned at this step:**
+- Angular core/common/forms/router/platform-browser/animations/compiler/compiler-cli/language-service: `15.2.10`
+- Angular CLI / devkit: `15.2.11`
+- `@angular/cdk` + `@angular/google-maps`: `15.2.9`
+- `@nebular/*`: `11.0.1`
+- `typescript`: `~4.9.5`, `zone.js`: `~0.12.0`, `@types/node`: `18.11.9`
 
-**ngx-admin-specific work / risks:**
-- Bump `@nebular/*` 10 → 11.
-- `node-sass` still present — if the CLI errors on Sass, **replace `node-sass` with `sass`**
-  (dart-sass); the CLI already uses dart-sass internally, so this is a drop of a dead dep.
-- Low integration risk at this step — View Engine libs still tolerated (ngcc present through 15).
+**Key manual work:**
+- Aligned `@angular/cdk` and `@angular/google-maps` to Angular 14 *before* the jump so the `ng update` delta is single-major.
+- Switched from `@types/googlemaps` to `@types/google.maps@3.58.0`.
+- Removed `node-sass` and corrected the Karma entry point / zone.js loading for Angular 15's test builder.
 
-**Verify (gates G1–G4).** Extra focus: confirm theme styles still compile after any Sass change.
+**Gate status (Angular 15):**
+
+| Gate | Command | Status |
+|---|---|---|
+| G1 production build | `npm run build:prod` | passes |
+| G2 unit smoke | `npm run test:ci` | **12/12 pass** |
+| G3 lint | `npm run lint:ci` | passes (1 pre-existing warning) |
+| G4 e2e golden paths | `npm run e2e:smoke` | **9/9 pass** |
+| G5 version consistency | `package.json` | Angular 15 + Nebular 11 + CDK 15 aligned |
 
 ---
 

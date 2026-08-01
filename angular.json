@@ -111,8 +111,9 @@
           "options": {
             "main": "src/test.ts",
             "karmaConfig": "./karma.conf.js",
-            "polyfills": "src/polyfills.ts",
+            "polyfills": "src/test-polyfills.ts",
             "tsConfig": "src/tsconfig.spec.json",
+            "include": ["src/**/*.spec.ts"],
             "scripts": [
               "node_modules/pace-js/pace.min.js",
               "node_modules/tinymce/tinymce.min.js",
