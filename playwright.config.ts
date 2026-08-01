@@ -38,6 +38,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     env: {
       PLAYWRIGHT_TESTS: '1',
+      NODE_OPTIONS: '--max-old-space-size=8192',
     },
   },
 });
