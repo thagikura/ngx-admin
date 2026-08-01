@@ -47,6 +47,8 @@ module.exports = function (config) {
     colors: true,
     logLevel: config.LOG_INFO,
     autoWatch: true,
+    browserNoActivityTimeout: 120000,
+    captureTimeout: 120000,
     browsers: ['Chrome'],
     customLaunchers: {
       Chrome_travis_ci: {
