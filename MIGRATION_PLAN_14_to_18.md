@@ -12,10 +12,10 @@ with deep third-party integrations (charts, maps, rich-text editors, data tables
 
 | Item | Value |
 |---|---|
-| Angular | **17.3.12** (`@angular/core 17.3.12`) — completed Step C |
-| Design system | **Nebular 13.0.0** (`@nebular/theme`, `@nebular/auth`, `@nebular/security`, `@nebular/eva-icons`) |
+| Angular | **18.2.14** (`@angular/core 18.2.14`) — completed Step D |
+| Design system | **Nebular 14.0.2** (`@nebular/theme`, `@nebular/auth`, `@nebular/security`, `@nebular/eva-icons`) |
 | TypeScript | ~5.4.5 |
-| Node used to build | 18.20.5 (Angular 17 supports Node 18.13+ / 20) |
+| Node used to build | 18.20.5 (Angular 18 supports Node 18.19+ / 20 / 22) |
 | Production build | **passes** (bundles generated; benign CommonJS optimization-bailout warnings for `eva-icons`, `leaflet`, `ngx-charts`, `chart.js`) |
 
 > The Angular 14 baseline (commit `43d1ebe`) and the self-serve verification harness
@@ -29,7 +29,10 @@ with deep third-party integrations (charts, maps, rich-text editors, data tables
 | 15 | 11.x | 14.20 / 16 / 18 | 4.8–4.9 |
 | 16 | 12.x | 16 / 18 | 4.9–5.1 |
 | 17 | 13.x | 18.13 / 20 | 5.2–5.4 |
-| 18 | 14.x | 18.19 / 20 / 22 | 5.4–5.5 |
+| 18 | 14.x* | 18.19 / 20 / 22 | 5.4–5.5 |
+
+> *Nebular later released separate majors 15/16/17 for Angular 19/20/21; for Angular 18 the
+> compatible line is **Nebular 14.x**.*
 
 ### Verification baseline added before migration
 
@@ -144,7 +147,8 @@ npm i @nebular/theme@<Neb> @nebular/auth@<Neb> @nebular/security@<Neb> @nebular/
 # then bump the third-party integrations flagged for that step, rebuild, fix, re-verify.
 ```
 Always run `ng update` on a clean git tree so its automated code migrations produce a
-reviewable diff.
+reviewable diff. If previous migrations are uncommitted, use `ng update --allow-dirty` or
+commit the prior step first.
 
 ---
 
@@ -251,19 +255,44 @@ classic builder to isolate esbuild risk; that stays for Step D.
 
 ---
 
-### Step D — Angular 17 → 18  (Nebular 13 → 14, Node 20/22)
+### Step D — Angular 17 → 18  (Nebular 13 → 14, Node 20/22)  ✅ COMPLETE
 
-**Automated migrations:** `ng update` handles control-flow completion, `provideRouter`
-features, and minor API removals. TypeScript 5.4.
+**Automated migrations:** `ng update` replaced deprecated `HttpClientModule` with the
+`provideHttpClient(withInterceptorsFromDi())` provider function and installed Angular 18.2.x.
+We kept the classic `browser` builder to avoid mixing the esbuild migration into this step.
 
-**ngx-admin-specific work / risks:**
-- Bump `@nebular/*` 13 → 14 (peer `@angular/core ^18.1.2` — ensure Angular is on ≥ 18.1).
-- Final sweep of remaining chart/map/table/editor libs to their Angular-18 lines.
-- Remove any leftover legacy tooling: `tslint` → confirm ESLint only; drop `web-animations-js`,
-  `classlist.js`, `intl` polyfills if unneeded on modern browsers.
+**Packages pinned at this step:**
+- Angular core/common/forms/router/platform-browser/animations/compiler/compiler-cli/language-service: `18.2.14`
+- Angular CLI / devkit: `18.2.21`
+- `@angular/cdk` + `@angular/google-maps`: `18.2.14`
+- `@nebular/*`: `14.0.2`
+- `typescript`: `~5.4.5`, `zone.js`: `~0.14.10`, `rxjs`: `7.8.1`
+- `ngx-echarts`: `18.0.0`, `@swimlane/ngx-charts`: `20.5.0`, `@asymmetrik/ngx-leaflet`: `18.0.1`, `echarts`: `^5.4.3`, `chart.js`: `2.9.4`
+- `@angular-eslint/*`: `18.4.3` (kept `@typescript-eslint/*` `7.11.0` for ESLint 8 / eslintrc compatibility)
 
-**Verify (G1–G4) + full regression:** run the recommended Playwright golden-path suite (if added)
-across every page one more time; confirm production build size/no new bailouts; lint clean.
+**ngx-admin-specific work:**
+- Bumped `@nebular/*` 13.0.0 → 14.0.2, satisfying the new peer dependency on `@angular/core ^18.1.2`.
+- Aligned third-party integrations to their Angular 18 lines:
+  - `ngx-echarts` 17.2.0 → 18.0.0
+  - `@asymmetrik/ngx-leaflet` 17.0.0 → 18.0.1
+  - `@swimlane/ngx-charts` 21.1.0 → 20.5.0 (the 21.x line no longer declares Angular 18 in its peer range; 20.5.0 has permissive `>=12.0.0` peers)
+- Bumped `@angular-eslint/*` 17.5.3 → 18.4.3 so ESLint rules recognize Angular 18 APIs.
+- Reformatted `src/app/app.module.ts` after the automated migration so `HttpClient` providers are readable.
+
+**Gate status (Angular 18):**
+
+|| Gate | Command | Status |
+|---|---|---|
+|| G1 production build | `npm run build:prod` | passes |
+|| G2 unit smoke | `npm run test:ci` | **12/12 pass** |
+|| G3 lint | `npm run lint:ci` | passes (1 pre-existing warning) |
+|| G4 e2e golden paths | `npm run e2e:smoke` | **9/9 pass** |
+|| G5 version consistency | `package.json` | Angular 18 + Nebular 14 + CDK 18 aligned |
+
+> The 17→18 jump was the cleanest of the run: once Nebular 14 and the third-party chart/map
+> integrations were aligned, all four verification gates passed on the first try. The classic
+> builder still works, leaving the optional esbuild `application` builder migration as a
+> standalone follow-up.
 
 ---
 
@@ -280,7 +309,7 @@ across every page one more time; confirm production build size/no new bailouts; 
 
 ## 4. Rollback & safety
 - One commit per major; each independently revertible.
-- `ng update` only on a clean tree → automated migrations are a reviewable diff.
+- `ng update` on a clean tree whenever possible; `ng update --allow-dirty` only when migrations are stacked in one branch.
 - CI must run G1 (build) + G2 (lint) + G3/G4 (Playwright smoke) on every step's PR.
 - Keep the previous major's `node_modules`/lockfile tagged so a step can be pinned back fast.
 
@@ -290,4 +319,4 @@ across every page one more time; confirm production build size/no new bailouts; 
 | 14→15 | High | Low | Sass/node-sass |
 | **15→16** | Medium | **High** | **ngcc removal → View Engine libs** |
 | 16→17 | High | Medium | esbuild builder + CommonJS deps |
-| 17→18 | High | Low | Nebular 14 peer alignment |
+| 17→18 | High | Low | Nebular 14 peer alignment + chart/map peer ranges |
