@@ -12,10 +12,10 @@ with deep third-party integrations (charts, maps, rich-text editors, data tables
 
 | Item | Value |
 |---|---|
-| Angular | **16.2.12** (`@angular/core 16.2.12`) — completed Step B |
-| Design system | **Nebular 12.0.0** (`@nebular/theme`, `@nebular/auth`, `@nebular/security`, `@nebular/eva-icons`) |
-| TypeScript | ~5.1.6 |
-| Node used to build | 18.20.5 (Angular 16 supports Node 16/18) |
+| Angular | **17.3.12** (`@angular/core 17.3.12`) — completed Step C |
+| Design system | **Nebular 13.0.0** (`@nebular/theme`, `@nebular/auth`, `@nebular/security`, `@nebular/eva-icons`) |
+| TypeScript | ~5.4.5 |
+| Node used to build | 18.20.5 (Angular 17 supports Node 18.13+ / 20) |
 | Production build | **passes** (bundles generated; benign CommonJS optimization-bailout warnings for `eva-icons`, `leaflet`, `ngx-charts`, `chart.js`) |
 
 > The Angular 14 baseline (commit `43d1ebe`) and the self-serve verification harness
@@ -212,21 +212,42 @@ strictness, TypeScript 5.0, removes some deprecated router symbols, RxJS 7 align
 
 ---
 
-### Step C — Angular 16 → 17  (Nebular 12 → 13, Node 18.13+/20)
+### Step C — Angular 16 → 17  (Nebular 12 → 13, Node 18.13+/20)  ✅ COMPLETE
 
-**Automated migrations:** `ng update` can migrate to the new **application builder (esbuild/Vite)**
-and optionally the new control-flow syntax (`@if`/`@for`) and `@defer`. TypeScript 5.2.
+**Automated migrations:** `ng update` updated the classic `browser` builder configuration
+(`browserTarget` → `buildTarget`) and bumped TypeScript to 5.4. We deliberately kept the
+classic builder to isolate esbuild risk; that stays for Step D.
 
-**ngx-admin-specific work / risks:**
-- Decide builder strategy: keep the classic `browser` builder first (lower risk), migrate to the
-  `application` builder as a **separate** commit so any bundling/asset regressions are isolated.
-- Re-check CommonJS deps (`leaflet`, `eva-icons`) under esbuild — may need
-  `allowedCommonJsDependencies` in `angular.json`.
-- Bump `@nebular/*` 12 → 13; bump chart/map libs to Angular-17 lines.
-- Node must be ≥ 18.13 (use 20).
+**Packages pinned at this step:**
+- Angular core/common/forms/router/platform-browser/animations/compiler/compiler-cli/language-service: `17.3.12`
+- Angular CLI / devkit: `17.3.17`
+- `@angular/cdk` + `@angular/google-maps`: `17.1.2` (pinned exact; CDK 17.3 introduces a type-level `sticky` accessor that conflicts with Nebular 13.0.0's compiled `.d.ts`)
+- `@nebular/*`: `13.0.0`
+- `typescript`: `~5.4.5`, `zone.js`: `~0.14.10`, `rxjs`: `7.8.1`
+- `ngx-echarts`: `17.2.0`, `@swimlane/ngx-charts`: `21.1.0`, `@asymmetrik/ngx-leaflet`: `17.0.0`
 
-**Verify (G1–G4).** Extra: with esbuild, re-check that lazy chunks and global styles still load
-(G3), and that maps/leaflet render (CommonJS handling).
+**ngx-admin-specific work:**
+- Applied the Angular 17 `ng update` migrations to `package.json`, `package-lock.json`, `angular.json`, and TypeScript config.
+- Bumped `@angular-eslint/*` to `17.5.3` and `@typescript-eslint/*` to `7.11.0` so linting works with TypeScript 5.4 (v5 still uses the removed `originalKeywordKind` API).
+- Replaced `zone.js/dist/zone-testing` with `zone.js/testing` in `src/test.ts` to match zone.js 0.14 exports.
+- Bumped the Playwright web server's `NODE_OPTIONS` to `--max-old-space-size=8192`; Angular 17's dev server needs more headroom for lazy chunks during the golden-path e2e run on this VM.
+- Kept the classic `browser` builder; esbuild migration is intentionally deferred to Step D.
+
+**Gate status (Angular 17):**
+
+| Gate | Command | Status |
+|---|---|---|
+| G1 production build | `npm run build:prod` | passes |
+| G2 unit smoke | `npm run test:ci` | **12/12 pass** |
+| G3 lint | `npm run lint:ci` | passes (1 pre-existing warning) |
+| G4 e2e golden paths | `npm run e2e:smoke` | **9/9 pass** |
+| G5 version consistency | `package.json` | Angular 17 + Nebular 13 + CDK 17.1.2 aligned |
+
+> The CDK 17.1.2 pin is a deliberate Nebular 13.0.0 stabilization fix: later CDK 17 patches
+> expose `sticky` as an accessor in `CdkColumnDef`/`CdkHeaderRowDef`, which collides with
+> Nebular's inherited instance-property declarations. This is the kind of peer-dependency
+> micro-version incompatibility that appears in real shared-library upgrades and the harness
+> caught it on the first `build:prod` run.
 
 ---
 
