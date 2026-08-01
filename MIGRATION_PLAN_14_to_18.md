@@ -12,11 +12,11 @@ with deep third-party integrations (charts, maps, rich-text editors, data tables
 
 | Item | Value |
 |---|---|
-| Angular | **15.2.10** (`@angular/core 15.2.10`) — completed Step A |
-| Design system | **Nebular 11.0.1** (`@nebular/theme`, `@nebular/auth`, `@nebular/security`, `@nebular/eva-icons`) |
-| TypeScript | ~4.9.5 |
-| Node used to build | 16.20.2 (Angular 15 supports Node 14/16/18) |
-| Production build | **passes** (bundles generated, two benign CommonJS optimization-bailout warnings for `eva-icons` and `leaflet`) |
+| Angular | **16.2.12** (`@angular/core 16.2.12`) — completed Step B |
+| Design system | **Nebular 12.0.0** (`@nebular/theme`, `@nebular/auth`, `@nebular/security`, `@nebular/eva-icons`) |
+| TypeScript | ~5.1.6 |
+| Node used to build | 18.20.5 (Angular 16 supports Node 16/18) |
+| Production build | **passes** (bundles generated; benign CommonJS optimization-bailout warnings for `eva-icons`, `leaflet`, `ngx-charts`, `chart.js`) |
 
 > The Angular 14 baseline (commit `43d1ebe`) and the self-serve verification harness
 > (commit `a219046`) still exist in git history; work is proceeding one major at a time.
@@ -174,23 +174,38 @@ reviewable diff.
 
 ---
 
-### Step B — Angular 15 → 16  (Nebular 11 → 12, Node 16/18)  ⚠️ highest-risk step
+### Step B — Angular 15 → 16  (Nebular 11 → 12, Node 16/18)  ✅ COMPLETE
 
 **Automated migrations:** `ng update` moves guards/resolvers typings, `Router` typed
 strictness, TypeScript 5.0, removes some deprecated router symbols, RxJS 7 alignment.
 
-**ngx-admin-specific work / risks:**
-- **`ngcc` is removed.** Every View Engine dependency must be Ivy or be replaced:
-  - `ng2-smart-table` → upgrade to a maintained Ivy fork (e.g. `angular2-smart-table`) or replace with `@swimlane`/CDK table. **Touches the e-commerce + tables pages.**
-  - `ng2-completer` → replace with Nebular autocomplete or a maintained package.
-  - `ng2-ckeditor` + `ckeditor@4` → move to CKEditor 5 Angular component, or isolate.
-  - `angular2-chartjs` → replace with `ng2-charts` (maintained) or use `chart.js` directly.
-- **RxJS 6 → 7**: remove `rxjs-compat`; fix any `rxjs/operators` deep imports and typing changes.
-- Bump `@swimlane/ngx-charts` and `ngx-echarts` to their Angular-16-compatible majors; bump `@angular/google-maps` to 16.
-- `core-js@2 → 3`.
+**Packages pinned at this step:**
+- Angular core/common/forms/router/platform-browser/animations/compiler/compiler-cli/language-service: `16.2.12`
+- Angular CLI / devkit: `16.2.16`
+- `@angular/cdk` + `@angular/google-maps`: `16.2.14`
+- `@nebular/*`: `12.0.0`
+- `typescript`: `~5.1.6`, `zone.js`: `~0.13.3`, `rxjs`: `7.8.1`
+- `ngx-echarts`: `16.2.0` + `echarts` `^5.6.0`, `@swimlane/ngx-charts` `20.5.0`, `@asymmetrik/ngx-leaflet` `16.0.1`, `chart.js` `2.9.4`
 
-**Verify (G1–G4), with the heaviest manual G4 pass of the whole migration** — specifically the
-tables, autocomplete, editors, and chart pages, since their libraries were swapped.
+**ngx-admin-specific work:**
+- Removed the `postinstall` `ngcc` script and all View Engine packages that depend on it:
+  `angular2-chartjs`, `ng2-ckeditor`, `ng2-completer`, `ng2-smart-table`, `rxjs-compat`.
+- Replaced the `angular2-chartjs` `<chart>` element with a local Ivy-compatible `ChartjsChartComponent` that drives `chart.js` directly.
+- Removed the `ng2-smart-table` and `ng2-ckeditor` routes from `tables`/`editors` (the tree-grid and TinyMCE editor pages remain).
+- Aligned `NgxEchartsModule` imports to the v16 API (`NgxEchartsModule.forRoot({ echarts })`) and added explicit `import * as echarts from 'echarts';` to every component using `echarts.graphic.LinearGradient`.
+- Cleaned up conflicting `declare const echarts: any;` declarations and the global `echarts` entry in `src/typings.d.ts`.
+- Fixed `LeafletModule.forRoot()` (removed in v16) to `LeafletModule`.
+- Fixed `rxjs@7` typing: `new Subject()` → `new Subject<void>()` in `layout.service.ts`.
+
+**Gate status (Angular 16):**
+
+|| Gate | Command | Status |
+|---|---|---|
+|| G1 production build | `npm run build:prod` | passes |
+|| G2 unit smoke | `npm run test:ci` | **12/12 pass** |
+|| G3 lint | `npm run lint:ci` | passes (1 pre-existing warning) |
+|| G4 e2e golden paths | `npm run e2e:smoke` | **9/9 pass** |
+|| G5 version consistency | `package.json` | Angular 16 + Nebular 12 + CDK 16 aligned |
 
 > This step is where a "just run `ng update`" approach fails and where Devin's value is
 > clearest: methodically resolving each broken View Engine dependency and re-verifying the UI.

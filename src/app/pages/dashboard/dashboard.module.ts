@@ -10,6 +10,7 @@ import {
   NbListModule,
   NbIconModule,
 } from '@nebular/theme';
+import * as echarts from 'echarts';
 import { NgxEchartsModule } from 'ngx-echarts';
 
 import { ThemeModule } from '../../@theme/theme.module';
@@ -45,7 +46,7 @@ import { FormsModule } from '@angular/forms';
     NbListModule,
     NbIconModule,
     NbButtonModule,
-    NgxEchartsModule,
+    NgxEchartsModule.forRoot({ echarts }),
   ],
   declarations: [
     DashboardComponent,
